@@ -588,7 +588,7 @@
     <div class="tiles">
       <div class="tile"><div class="tag">Pergamino seco producido</div><div class="val num" id="prodKg">0 kg</div><div class="sub" id="prodCargas">0 cargas</div></div>
       <div class="tile"><div class="tag">Vendido a Almacafé</div><div class="val num" id="perVendidoKg">0 kg</div><div class="sub" id="perVendidoCop">$0</div></div>
-      <div class="tile"><div class="tag">Llevado a tostión</div><div class="val num" id="perTostionKg">0 kg</div><div class="sub" id="perTostadoKg">0 kg tostados</div></div>
+      <div class="tile"><div class="tag">Vendido a Coffee Orbe (tostión)</div><div class="val num" id="perTostionKg">0 kg</div><div class="sub" id="perTostionCop">$0</div><div class="sub" id="perTostadoKg">0 kg tostados</div></div>
       <div class="tile"><div class="tag">Precio por carga vendida</div><div class="val num" id="perPrecioCarga">—</div><div class="sub">carga de 125 kg</div></div>
     </div>
     <section class="ledger">
@@ -611,22 +611,22 @@
     </section>
     <section class="ledger">
       <h2>Salidas de pergamino seco <span class="private-tag">solo dueño</span></h2>
-      <p class="lede">Registra cada salida de pergamino: si se vendió a Almacafé, con precio por kilo y total de la factura; si se llevó a tostar, con los kilos entregados y los kilos tostados que devolvieron.</p>
+      <p class="lede">Registra cada salida de pergamino: si se vendió a Almacafé, con precio por kilo y total de la factura; si se llevó a tostar, la finca se lo vende a Coffee Orbe al precio promedio de la Federación: kilos entregados, precio por kilo y kilos tostados que devolvieron.</p>
       <div class="table-scroll">
         <table id="perTable" hidden>
           <thead><tr>
-            <th>Fecha</th><th>Destino</th><th>Kg pergamino</th><th>Precio / kg</th><th>Total factura</th>
+            <th>Fecha</th><th>Destino</th><th>Kg pergamino</th><th>Precio / kg</th><th>Total</th>
             <th>Kg tostados</th><th>Merma</th><th></th>
           </tr></thead>
           <tbody id="perBody"></tbody>
         </table>
         <div class="empty" id="perEmpty"><strong>Sin salidas de pergamino esta semana</strong><p>Registra la primera venta o entrega a tostión abajo.</p></div>
         <div class="form-row">
-          <label>Destino<select class="field" id="perDestino"><option value="venta">Venta a Almacafé</option><option value="tostion">A tostión</option></select></label>
+          <label>Destino<select class="field" id="perDestino"><option value="venta">Venta a Almacafé</option><option value="tostion">A tostión (venta a Coffee Orbe)</option></select></label>
           <label>Fecha<input class="field" id="perFecha" type="date"></label>
           <label>Kg de pergamino<input class="field num" id="perKg" type="number" inputmode="decimal" min="0" step="0.1"></label>
-          <label id="perPrecioWrap">Precio por kg<input class="field num" id="perPrecio" type="number" inputmode="numeric" min="0" step="10"></label>
-          <label id="perTotalWrap">Total factura<input class="field num" id="perTotal" type="number" inputmode="numeric" min="0" step="100"></label>
+          <label id="perPrecioWrap"><span id="perPrecioLabel">Precio por kg</span><input class="field num" id="perPrecio" type="number" inputmode="numeric" min="0" step="10"></label>
+          <label id="perTotalWrap"><span id="perTotalLabel">Total factura</span><input class="field num" id="perTotal" type="number" inputmode="numeric" min="0" step="100"></label>
           <label id="perKgTostadoWrap" hidden>Kg tostados recibidos<input class="field num" id="perKgTostado" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Opcional"></label>
           <button type="button" class="primary-btn" id="perAddBtn">Agregar</button>
         </div>
@@ -2088,26 +2088,25 @@
     r.fecha = el("input", {cls:"cell-input", type:"date", "aria-label":"Fecha"});
     r.fecha.addEventListener("change", function(){ mutate("per", id, function(x){ x.fecha = r.fecha.value || x.fecha; }); });
     tr.appendChild(el("td", null, [r.fecha]));
-    tr.appendChild(el("td", null, [el("span", {cls:"chip " + (venta ? "venta" : "tostion"), text: venta ? "Venta Almacafé" : "Tostión"})]));
+    tr.appendChild(el("td", null, [el("span", {cls:"chip " + (venta ? "venta" : "tostion"), text: venta ? "Venta Almacafé" : "Tostión · venta a Coffee Orbe"})]));
     r.kg = el("input", {cls:"cell-input num", type:"number", min:"0", step:"0.1", inputMode:"decimal", "aria-label":"Kg de pergamino"});
     r.kg.addEventListener("change", function(){
-      mutate("per", id, function(x){ x.kg = num(r.kg.value); if(venta && !x.totalManual) x.total = Math.round(x.kg * num(x.precioKg)); });
+      mutate("per", id, function(x){ x.kg = num(r.kg.value); if(!x.totalManual) x.total = Math.round(x.kg * num(x.precioKg)); });
     });
     tr.appendChild(el("td", null, [r.kg]));
+    // Venta a Almacafé o a Coffee Orbe (tostión, al precio promedio de la Federación; propietario, 2026-11-28): las dos llevan precio y total
+    r.precio = el("input", {cls:"cell-input num", type:"number", min:"0", step:"10", inputMode:"numeric", "aria-label": venta ? "Precio por kg" : "Precio por kg (Federación)"});
+    r.precio.addEventListener("change", function(){
+      mutate("per", id, function(x){ x.precioKg = num(r.precio.value); if(!x.totalManual) x.total = Math.round(num(x.kg) * x.precioKg); });
+    });
+    r.total = el("input", {cls:"cell-input num", type:"number", min:"0", step:"100", inputMode:"numeric", "aria-label": venta ? "Total factura" : "Total venta a Coffee Orbe"});
+    r.total.addEventListener("change", function(){ mutate("per", id, function(x){ x.total = num(r.total.value); x.totalManual = true; }); });
+    tr.appendChild(el("td", null, [r.precio]));
+    tr.appendChild(el("td", null, [r.total]));
     if(venta){
-      r.precio = el("input", {cls:"cell-input num", type:"number", min:"0", step:"10", inputMode:"numeric", "aria-label":"Precio por kg"});
-      r.precio.addEventListener("change", function(){
-        mutate("per", id, function(x){ x.precioKg = num(r.precio.value); if(!x.totalManual) x.total = Math.round(num(x.kg) * x.precioKg); });
-      });
-      r.total = el("input", {cls:"cell-input num", type:"number", min:"0", step:"100", inputMode:"numeric", "aria-label":"Total factura"});
-      r.total.addEventListener("change", function(){ mutate("per", id, function(x){ x.total = num(r.total.value); x.totalManual = true; }); });
-      tr.appendChild(el("td", null, [r.precio]));
-      tr.appendChild(el("td", null, [r.total]));
       tr.appendChild(dash());
       tr.appendChild(dash());
     } else {
-      tr.appendChild(dash());
-      tr.appendChild(dash());
       r.tost = el("input", {cls:"cell-input num", type:"number", min:"0", step:"0.1", inputMode:"decimal", placeholder:"Opcional", "aria-label":"Kg tostados"});
       r.tost.addEventListener("change", function(){ mutate("per", id, function(x){ x.kgTostado = num(r.tost.value); }); });
       tr.appendChild(el("td", null, [r.tost]));
@@ -2123,7 +2122,7 @@
     var r = tr._r;
     setVal(r.fecha, it.fecha);
     setVal(r.kg, it.kg, true);
-    if(r.precio){ setVal(r.precio, it.precioKg, true); setVal(r.total, it.total, true); }
+    setVal(r.precio, it.precioKg, true); setVal(r.total, it.total, true);
     if(r.tost){
       setVal(r.tost, it.kgTostado, true);
       r.merma.textContent = (num(it.kg) > 0 && num(it.kgTostado) > 0) ? fmtNum((1 - num(it.kgTostado) / num(it.kg)) * 100) + "%" : "—";
@@ -2185,16 +2184,18 @@
 
   function renderPergamino(){
     renderProduccion();
-    var rows = priv.view().pergamino, kgV = 0, copV = 0, kgT = 0, kgTost = 0;
+    var rows = priv.view().pergamino, kgV = 0, copV = 0, kgT = 0, copT = 0, kgTost = 0, kgPrecio = 0;
     rows.forEach(function(x){
       if(x.destino === "venta"){ kgV += num(x.kg); copV += num(x.total); }
-      else { kgT += num(x.kg); kgTost += num(x.kgTostado); }
+      else { kgT += num(x.kg); copT += num(x.total); kgTost += num(x.kgTostado); }
+      if(num(x.total) > 0) kgPrecio += num(x.kg);
     });
     $("perVendidoKg").textContent = fmtNum(kgV) + " kg";
     $("perVendidoCop").textContent = fmtCOP.format(copV);
     $("perTostionKg").textContent = fmtNum(kgT) + " kg";
+    $("perTostionCop").textContent = fmtCOP.format(copT);
     $("perTostadoKg").textContent = fmtNum(kgTost) + " kg tostados";
-    $("perPrecioCarga").textContent = kgV > 0 ? fmtCOP.format(copV / kgV * KG_CARGA) : "—";
+    $("perPrecioCarga").textContent = kgPrecio > 0 ? fmtCOP.format((copV + copT) / kgPrecio * KG_CARGA) : "—";
     $("perTable").hidden = rows.length === 0;
     $("perEmpty").hidden = rows.length !== 0;
     syncRows($("perBody"), sortByFecha(rows), buildPerRow, updatePerRow);
@@ -2202,8 +2203,10 @@
   var perTotalTouched = false;
   function updatePerForm(){
     var venta = $("perDestino").value === "venta";
-    $("perPrecioWrap").hidden = !venta;
-    $("perTotalWrap").hidden = !venta;
+    $("perPrecioWrap").hidden = false;
+    $("perTotalWrap").hidden = false;
+    $("perPrecioLabel").textContent = venta ? "Precio por kg" : "Precio por kg (Federación)";
+    $("perTotalLabel").textContent = venta ? "Total factura" : "Total venta a Coffee Orbe";
     $("perKgTostadoWrap").hidden = venta;
   }
   function perAutoTotal(){
@@ -2216,13 +2219,10 @@
     if(!kg){ $("perKg").focus(); return; }
     var destino = $("perDestino").value;
     var item = { id:genId(), fecha:$("perFecha").value || defaultFecha(), destino:destino, kg:kg };
-    if(destino === "venta"){
-      item.precioKg = num($("perPrecio").value);
-      item.total = $("perTotal").value !== "" ? num($("perTotal").value) : Math.round(kg * item.precioKg);
-      item.totalManual = perTotalTouched;
-    } else {
-      item.kgTostado = num($("perKgTostado").value);
-    }
+    item.precioKg = num($("perPrecio").value);
+    item.total = $("perTotal").value !== "" ? num($("perTotal").value) : Math.round(kg * item.precioKg);
+    item.totalManual = perTotalTouched;
+    if(destino !== "venta") item.kgTostado = num($("perKgTostado").value);
     priv.ensure().pergamino.push(item);
     $("perKg").value = ""; $("perTotal").value = ""; $("perKgTostado").value = "";
     perTotalTouched = false;
@@ -2253,7 +2253,7 @@
   }
 
   // ---------------- resumen ----------------
-  function blankTotals(){ return { recKg:0, rec:0, jor:0, ins:0, may:0, kgVenta:0, ingresoVenta:0, kgTostion:0, kgTostionMedida:0, kgTostado:0 }; }
+  function blankTotals(){ return { recKg:0, rec:0, jor:0, ins:0, may:0, kgVenta:0, ingresoVenta:0, kgTostion:0, ingresoTostion:0, kgTostionCobrado:0, kgTostionMedida:0, kgTostado:0 }; }
   function weekTotals(s, j, p){
     var t = blankTotals();
     if(s){
@@ -2268,6 +2268,8 @@
         if(x.destino === "venta"){ t.kgVenta += num(x.kg); t.ingresoVenta += num(x.total); }
         else {
           t.kgTostion += num(x.kg);
+          // Venta a Coffee Orbe al precio promedio de la Federación (desde 2026-11-28)
+          if(num(x.total) > 0){ t.ingresoTostion += num(x.total); t.kgTostionCobrado += num(x.kg); }
           if(num(x.kgTostado) > 0){ t.kgTostionMedida += num(x.kg); t.kgTostado += num(x.kgTostado); }
         }
       });
@@ -2309,12 +2311,14 @@
       ["total", "Total costos", cop(costos)],
       ["group", "Pergamino que salió de la finca"],
       ["", "Vendido a Almacafé", function(c){ return fmtNum(c.kgVenta) + " kg"; }],
-      ["", "Llevado a tostión", function(c){ return fmtNum(c.kgTostion) + " kg"; }],
+      ["", "Vendido a Coffee Orbe (tostión)", function(c){ return fmtNum(c.kgTostion) + " kg"; }],
       ["", "Cargas (125 kg)", function(c){ return fmtNum(cargas(c)); }],
       ["key", "Costo de producción por carga", function(c){ return cargas(c) > 0 ? fmtCOP.format(costos(c) / cargas(c)) : "—"; }],
       ["group", "Ventas y rendimiento"],
-      ["", "Ingreso por pergamino vendido", cop(function(c){ return c.ingresoVenta; })],
-      ["", "Precio promedio por carga vendida", function(c){ return c.kgVenta > 0 ? fmtCOP.format(c.ingresoVenta / c.kgVenta * KG_CARGA) : "—"; }],
+      ["", "Ingreso por pergamino vendido a Almacafé", cop(function(c){ return c.ingresoVenta; })],
+      ["", "Ingreso por pergamino a Coffee Orbe (precio Federación)", cop(function(c){ return c.ingresoTostion; })],
+      ["total", "Total ingreso por pergamino", cop(function(c){ return c.ingresoVenta + c.ingresoTostion; })],
+      ["", "Precio promedio por carga vendida", function(c){ var kg = c.kgVenta + c.kgTostionCobrado; return kg > 0 ? fmtCOP.format((c.ingresoVenta + c.ingresoTostion) / kg * KG_CARGA) : "—"; }],
       ["", "Merma de pergamino a tostado", function(c){ return c.kgTostionMedida > 0 ? fmtNum((1 - c.kgTostado / c.kgTostionMedida) * 100) + "%" : "—"; }],
       ["", "Café recolectado por cogedores", function(c){ return fmtNum(c.recKg) + " kg"; }]
     ];
@@ -2525,15 +2529,15 @@
       ]]);
 
       // 6. Pergamino
-      var perg = sortByFecha(p.pergamino), kgV = 0, copV = 0, kgT = 0;
-      perg.forEach(function(x){ if(x.destino === "venta"){ kgV += num(x.kg); copV += num(x.total); } else kgT += num(x.kg); });
-      section("Pergamino", "Vendido " + fmtNum(kgV) + " kg por " + fmtCOP.format(copV) + "  ·  a tostión " + fmtNum(kgT) + " kg");
-      table(["Fecha","Destino","Kg pergamino","Precio / kg","Total factura","Kg tostados","Merma"],
+      var perg = sortByFecha(p.pergamino), kgV = 0, copV = 0, kgT = 0, copT = 0;
+      perg.forEach(function(x){ if(x.destino === "venta"){ kgV += num(x.kg); copV += num(x.total); } else { kgT += num(x.kg); copT += num(x.total); } });
+      section("Pergamino", "Almacafé " + fmtNum(kgV) + " kg por " + fmtCOP.format(copV) + "  ·  Coffee Orbe (tostión) " + fmtNum(kgT) + " kg por " + fmtCOP.format(copT));
+      table(["Fecha","Destino","Kg pergamino","Precio / kg","Total","Kg tostados","Merma"],
         perg.length ? perg.map(function(x){
           var venta = x.destino === "venta";
           return [
-            fechaCorta(x.fecha), venta ? "Venta Almacafé" : "Tostión", fmtNum(num(x.kg)),
-            venta ? fmtCOP.format(num(x.precioKg)) : "—", venta ? fmtCOP.format(num(x.total)) : "—",
+            fechaCorta(x.fecha), venta ? "Venta Almacafé" : "Coffee Orbe (tostión)", fmtNum(num(x.kg)),
+            num(x.precioKg) ? fmtCOP.format(num(x.precioKg)) : "—", num(x.total) ? fmtCOP.format(num(x.total)) : "—",
             venta ? "—" : (num(x.kgTostado) ? fmtNum(num(x.kgTostado)) : "—"),
             (!venta && num(x.kg) > 0 && num(x.kgTostado) > 0) ? fmtNum((1 - num(x.kgTostado)/num(x.kg)) * 100) + "%" : "—"
           ];
